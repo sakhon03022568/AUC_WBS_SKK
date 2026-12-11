@@ -82,7 +82,7 @@
            class="px-5 py-2 rounded-xl bg-gradient-to-r from-orange-500 via-rose-500 to-pink-500 hover:from-orange-400 hover:via-rose-400 hover:to-pink-400 text-white text-base font-display font-bold transition transform hover:-translate-y-0.5 flex items-center gap-2 shadow-xl ring-2 ring-white/85">
           <span class="text-lg">🧾</span><span>ใบตัดงบ</span><span class="text-xs opacity-90">↗</span>
         </a>
-        <span id="dataBadge" class="hidden px-3 py-1.5 rounded-lg bg-black/20 text-purple-100 text-xs sm:text-sm border border-white/15">กำลังเชื่อมต่อ...</span>
+        <span id="dataBadge" class="px-3 py-1.5 rounded-lg bg-black/20 text-purple-100 text-xs sm:text-sm border border-white/15">กำลังเชื่อมต่อ...</span>
         <button type="button" id="sapUpdateBadge" onclick="onSapBadgeClick()" title="วันที่อัปเดตจากระบบ SAP"
                 class="px-3 py-1.5 rounded-lg bg-black/25 text-purple-50 text-xs sm:text-sm border border-white/20 flex items-center gap-1.5 transition cursor-default">
           <span>🕒</span>
@@ -376,6 +376,7 @@
       const bodyData = Object.assign({ action }, payload || {});
       const res = await fetch(GAS_API_URL, {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(bodyData),
         redirect: 'follow'
@@ -662,12 +663,22 @@
           const mergedSh2 = Object.assign({}, guessedSh2);
           if (saved.colMap) {
             Object.keys(saved.colMap).forEach(k => {
-              if (saved.colMap[k] !== undefined) mergedSh2[k] = saved.colMap[k];
+              const colIdx = Number(saved.colMap[k]);
+              if (saved.colMap[k] !== undefined && colIdx >= 0 && colIdx < sheetHeaders.length) {
+                mergedSh2[k] = colIdx;
+              }
             });
           }
           const guessedSh1 = autoGuessMap(sh1Headers, SH1_FIELD_DEFS);
           const mergedSh1 = Object.assign({}, guessedSh1);
-          if (saved.sh1ColMap) { Object.keys(saved.sh1ColMap).forEach(k => { if (saved.sh1ColMap[k] >= 0) mergedSh1[k] = saved.sh1ColMap[k]; }); }
+          if (saved.sh1ColMap) {
+            Object.keys(saved.sh1ColMap).forEach(k => {
+              const colIdx = Number(saved.sh1ColMap[k]);
+              if (saved.sh1ColMap[k] !== undefined && colIdx >= 0 && colIdx < sh1Headers.length) {
+                mergedSh1[k] = colIdx;
+              }
+            });
+          }
           activeConfig = {
             colMap: mergedSh2,
             sh1ColMap: mergedSh1,
@@ -676,7 +687,7 @@
             sapUpdatedAt: saved.sapUpdatedAt || ''
           };
           sapUpdatedAt = activeConfig.sapUpdatedAt || res.fetchedAt || '-';
-          document.getElementById('dataBadge').textContent = `ชีตหลัก: ${res.tabName} • อัปเดต ${res.fetchedAt}`;
+          document.getElementById('dataBadge').textContent = `ชีต: ${res.tabName} • ดึงล่าสุด ${res.fetchedAt}`;
           if (res.isOwner) { isAdminUnlocked = true; unlockConfigUI(); }
           else { renderSapUpdateBadge(); }
           buildRecordsFromSheet();
